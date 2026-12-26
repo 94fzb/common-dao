@@ -49,7 +49,8 @@ class ResultValueConvertUtilsTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"2026-10-30 01:33 +08:00", "2026-10-30 01:33 +0800",
-            "2026-10-30 01:33 +08", "2026-10-30 01:33:00 +08:00"})
+            "2026-10-30 01:33 +08", "2026-10-30 01:33:00 +08:00",
+            "2026-10-30T01:33:00+08:00", "2026-10-30T01:33+0800"})
     void preservesExplicitOffsetWithOptionalSeconds(String value) {
         long expected = LocalDateTime.of(2026, 10, 30, 1, 33)
                 .toInstant(ZoneOffset.ofHours(8)).toEpochMilli();

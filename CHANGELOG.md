@@ -1,3 +1,7 @@
+### 1.2.6
+
+- Interpret unzoned date-times in the JVM time zone when converting query results, including paginated rows. Preserve the instant of ISO and legacy offset-bearing values.
+
 ### 1.2.4
 
 - Accept minute-precision date-time strings in `parseDate` and `formatDate`, defaulting omitted seconds to zero while preserving fractional-second and offset handling.

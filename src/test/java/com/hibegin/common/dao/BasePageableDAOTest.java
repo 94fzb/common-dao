@@ -6,9 +6,35 @@ import com.hibegin.common.dao.dto.PageRequestImpl;
 
 import org.junit.jupiter.api.Test;
 
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.TimeZone;
 import java.util.UUID;
 
 class BasePageableDAOTest {
+    static class Article {
+        String releaseTime;
+    }
+
+    @Test
+    void unzonedJdbcTimesKeepTheirServerDateWhenPaged() {
+        TimeZone previous = TimeZone.getDefault();
+        try {
+            TimeZone.setDefault(TimeZone.getTimeZone("Asia/Shanghai"));
+            LocalDateTime value = LocalDateTime.parse("2026-12-26T20:00:00.123");
+            Article row = BasePageableDAO.doConvertList(
+                    List.of(Map.of("releaseTime", value)), Article.class).get(0);
+            assertEquals("2026-12-26 20:00:00.123",
+                    ResultValueConvertUtils.formatDate(row.releaseTime, "yyyy-MM-dd HH:mm:ss.SSS"));
+            assertEquals(Instant.parse("2026-12-26T12:00:00.123Z").toEpochMilli(),
+                    ResultValueConvertUtils.parseDate(row.releaseTime));
+        } finally {
+            TimeZone.setDefault(previous);
+        }
+    }
+
     @Test
     void explicitSourceWorksWithoutDefaultAndSurvivesAnotherDefault() throws Exception {
         DataSourceWrapper previous = DAO.getDefaultDataSource();
