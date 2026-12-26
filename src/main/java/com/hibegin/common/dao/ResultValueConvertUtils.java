@@ -15,38 +15,16 @@ import java.util.Objects;
 
 public class ResultValueConvertUtils {
 
-    private static final DateTimeFormatter localDateTimeFormatter = new DateTimeFormatterBuilder()
+    private static final DateTimeFormatter dateTimeFormatter = new DateTimeFormatterBuilder()
             .appendPattern("yyyy-MM-dd HH:mm")
             .optionalStart()
             .appendPattern(":ss")
             .appendFraction(ChronoField.NANO_OF_SECOND, 0, 9, true)
             .optionalEnd()
+            // ISO offsets follow the time directly. Legacy WebAPI rows include a space.
+            .appendPattern("[ ][XXX][XX][X]")
             .parseDefaulting(ChronoField.SECOND_OF_MINUTE, 0)
-            .toFormatter(Locale.getDefault());
-
-    private static final DateTimeFormatter formatter = new DateTimeFormatterBuilder()
-            .append(localDateTimeFormatter)
-            .optionalStart()
-            .appendPattern(" XXX")      // +08:00 格式时区
-            .optionalEnd()
-            .optionalStart()
-            .appendPattern(" XX")       // +0800 格式时区
-            .optionalEnd()
-            .optionalStart()
-            .appendPattern(" X")        // Z 或 +08 格式时区
-            .optionalEnd()
-            .optionalStart()
-            .appendLiteral('Z')         // 纯 Z 时区
-            .optionalEnd()
-            .parseDefaulting(ChronoField.HOUR_OF_DAY, 0)
-            .parseDefaulting(ChronoField.MINUTE_OF_HOUR, 0)
-            .parseDefaulting(ChronoField.SECOND_OF_MINUTE, 0)
-            .parseDefaulting(ChronoField.OFFSET_SECONDS, 0)
-            .toFormatter(Locale.getDefault());
-
-    private static OffsetDateTime parse(String dateStr) {
-        return OffsetDateTime.parse(dateStr, formatter);
-    }
+            .toFormatter(Locale.ROOT);
 
     /**
      * 将输入的一个时间类型的数据，转化为时间戳格式
@@ -65,25 +43,21 @@ public class ResultValueConvertUtils {
             if (((String) date).trim().isEmpty()) {
                 return null;
             }
-            String dateStr = ((String) date).replace("T", " ");
-            if (dateStr.matches(".*([+-]\\d{2}(:?\\d{2})?|Z)$") && dateStr.contains(":")) {
-                // 带时区信息，直接用 OffsetDateTime 或 ZonedDateTime 解析
-                OffsetDateTime offsetDateTime = parse(dateStr);
-                return offsetDateTime.atZoneSameInstant(ZoneId.systemDefault()).toInstant().toEpochMilli();
-            } else {
-                if (dateStr.contains(":")) {
-                    TemporalAccessor parsed = localDateTimeFormatter.parse(dateStr);
-                    // 包含时间部分
-                    LocalDateTime dt = LocalDateTime.from(parsed);
-                    return dt.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+            String dateStr = ((String) date).trim().replace('T', ' ');
+            if (dateStr.contains(":")) {
+                TemporalAccessor parsed = dateTimeFormatter.parse(dateStr);
+                if (parsed.isSupported(ChronoField.OFFSET_SECONDS)) {
+                    return OffsetDateTime.from(parsed).toInstant().toEpochMilli();
                 }
-                try {
-                    Date parse = new SimpleDateFormat("yyyy-MM-dd").parse(dateStr);
-                    return parse.getTime();
-                } catch (ParseException e) {
-                    throw new RuntimeException(e);
-                }
+                return LocalDateTime.from(parsed).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
             }
+            try {
+                return new SimpleDateFormat("yyyy-MM-dd").parse(dateStr).getTime();
+            } catch (ParseException e) {
+                throw new RuntimeException(e);
+            }
+        } else if (date instanceof OffsetDateTime) {
+            return ((OffsetDateTime) date).toInstant().toEpochMilli();
         } else if (date instanceof LocalDateTime) {
             return ((LocalDateTime) date).atZone(ZoneId.systemDefault())
                     .toInstant().toEpochMilli();

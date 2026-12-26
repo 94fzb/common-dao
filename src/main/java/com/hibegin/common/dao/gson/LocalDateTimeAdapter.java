@@ -3,14 +3,12 @@ package com.hibegin.common.dao.gson;
 import com.google.gson.TypeAdapter;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonWriter;
-import com.hibegin.common.dao.ResultBeanUtils;
 import com.hibegin.common.dao.ResultValueConvertUtils;
 
 import java.io.IOException;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 
 public class LocalDateTimeAdapter extends TypeAdapter<LocalDateTime> {
@@ -18,7 +16,7 @@ public class LocalDateTimeAdapter extends TypeAdapter<LocalDateTime> {
 
     @Override
     public void write(JsonWriter jsonWriter, LocalDateTime localDateTime) throws IOException {
-        jsonWriter.value(localDateTime.atZone(ZoneOffset.ofHours(0)).format(formatter));
+        jsonWriter.value(localDateTime.atZone(ZoneId.systemDefault()).format(formatter));
     }
 
     @Override
